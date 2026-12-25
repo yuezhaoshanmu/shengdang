@@ -2,6 +2,7 @@ import { count } from "./keepsake.js";
 import { cloud, shareCard } from "./private-link.js";
 import { readCard, fallback } from "./delivery.js";
 import { normalizeGreeting } from "./config.js";
+import { recordWish } from "./visit.js";
 
 // Static markup only. Names, URLs and messages are assigned through DOM properties.
 export function postcard({
@@ -197,6 +198,12 @@ export function postcard({
       progress(0);
       try {
         videoFile = await onRecord(draft, progress, quality);
+        recordWish({
+          to: draft?.to,
+          from: draft?.from,
+          message: draft?.message,
+          action: "video",
+        });
         watch.hidden = false;
         film.textContent = "保存到本地";
         status.textContent = "";
@@ -331,6 +338,12 @@ export function postcard({
     const id = shareId;
     try {
       await onDownload(draft);
+      recordWish({
+        to: draft?.to,
+        from: draft?.from,
+        message: draft?.message,
+        action: "download",
+      });
       if (id === shareId) status.textContent = "请在下载列表查看贺卡";
     } catch (e) {
       if (id === shareId) status.textContent = e.message;
@@ -404,6 +417,12 @@ export function postcard({
           if (id === shareId) status.textContent = "";
         }, 3000);
       count("copy");
+      recordWish({
+        to: draft?.to,
+        from: draft?.from,
+        message: draft?.message,
+        action: "copy_link",
+      });
       link.blur();
       window.getSelection()?.removeAllRanges();
       status.textContent = draft.photos.length
@@ -454,6 +473,12 @@ export function postcard({
       setData(view);
       draft = data;
       count("preview");
+      recordWish({
+        to: data.to,
+        from: data.from,
+        message: data.message,
+        action: "preview",
+      });
       watch.hidden = true;
       videoFile = null;
       film.textContent = "保存视频";

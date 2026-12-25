@@ -75,18 +75,33 @@ Deno.serve(async (req: Request) => {
 
   const ua = clip(req.headers.get("user-agent") || "", 500);
   const { device_type, os, browser } = parseDevice(ua);
-  const record = {
-    ip_address: getClientIp(req),
-    device_type,
-    os,
-    browser,
-    screen: clip(body.screen, 32),
-    user_agent: ua,
-    page_path: clip(body.page_path, 200) || "/",
-    referrer: clip(body.referrer, 300),
-  };
+  const ip_address = getClientIp(req);
 
-  const res = await fetch(`${supabaseUrl}/rest/v1/visit_logs`, {
+  const isWish = body.type === "wish";
+  const table = isWish ? "wish_logs" : "visit_logs";
+  const record = isWish
+    ? {
+        to_name: clip(body.to_name, 40),
+        from_name: clip(body.from_name, 40),
+        message: clip(body.message, 200),
+        action: clip(body.action, 24) || "preview",
+        ip_address,
+        device_type,
+        os,
+        browser,
+      }
+    : {
+        ip_address,
+        device_type,
+        os,
+        browser,
+        screen: clip(body.screen, 32),
+        user_agent: ua,
+        page_path: clip(body.page_path, 200) || "/",
+        referrer: clip(body.referrer, 300),
+      };
+
+  const res = await fetch(`${supabaseUrl}/rest/v1/${table}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
