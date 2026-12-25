@@ -148,7 +148,7 @@ export function starWriting() {
     const descenderY = base + maxY * scale;
     const ascenderY = base + minY * scale;
 
-    const pad = 16;
+    const pad = Math.max(16, Math.round(span * 0.032));
     const inkLeft = Math.floor(x0 + minX * scale) - pad;
     const inkTop = Math.floor(base + minY * scale) - pad;
     const inkW = Math.ceil((maxX - minX) * scale) + pad * 2;
@@ -167,25 +167,26 @@ export function starWriting() {
       lines.splice(0, 1, chars.slice(0, mid).join(""), chars.slice(mid).join(""));
     }
 
-    const maxLineW = slim ? W * 0.88 : Math.min(W * 0.41, (W * 0.93 - cx) * 2);
+    const maxLineW = slim ? W * 0.88 : Math.min(W * 0.43, (W * 0.94 - cx) * 2);
     const maxChars = Math.max(
       1,
       ...lines.map((line) => Math.min(20, Array.from(line).length)),
     );
-    const desktopRefFs = Math.max(18, Math.min(35, W * 0.0178));
-    const mobileRefFs = Math.max(14, Math.min(20.5, W * 0.046));
+    // Scale proportionally to canvas width (no low CSS-px cap that shrinks 1080p/4K exports)
+    const desktopRefFs = Math.max(18, W * 0.0225);
+    const mobileRefFs = Math.max(15, W * 0.052);
     // Generous refined letter spacing & line height for delicate literary poise
-    const spacingRatio = slim ? 0.095 : 0.135;
+    const spacingRatio = slim ? 0.095 : 0.13;
     const fitFs = maxLineW / (maxChars * (1 + spacingRatio) + 0.35);
     const fs = Math.min(slim ? mobileRefFs : desktopRefFs, fitFs);
     const letterSpace = fs * spacingRatio;
-    const lineHeight = fs * (slim ? 1.82 : 1.94);
+    const lineHeight = fs * (slim ? 1.82 : 1.92);
 
     const gapFromEn = slim
-      ? Math.max(22, Math.min(32, H * 0.034))
-      : Math.max(36, Math.min(48, H * 0.042));
+      ? Math.max(22, H * 0.034)
+      : Math.max(32, H * 0.044);
     const line1Y = descenderY + gapFromEn + fs * 0.85;
-    const bottomSafe = slim ? Math.max(40, H * 0.072) : 34;
+    const bottomSafe = slim ? Math.max(40, H * 0.072) : Math.max(34, H * 0.042);
     const lastLineY = line1Y + (lines.length - 1) * lineHeight;
     const shiftUp =
       lastLineY > H - bottomSafe ? lastLineY - (H - bottomSafe) : 0;
@@ -195,9 +196,10 @@ export function starWriting() {
       '400 ' +
       fs.toFixed(1) +
       'px "Source Han Serif SC","Noto Serif SC","Songti SC","STSong","SimSun","NSimSun",serif';
-    const boxW = Math.ceil(maxLineW + 52);
-    const boxH = Math.ceil(fs * 2.25 + 24);
+    const boxW = Math.ceil(maxLineW + fs * 2.4);
+    const boxH = Math.ceil(fs * 2.4 + fs * 0.9);
     const baseInBox = Math.round(boxH * 0.64);
+    const fxScale = Math.max(1, fs / 26);
 
     lines.forEach((rawLine, idx) => {
       const line = Array.from(rawLine).slice(0, 20).join("");
@@ -215,11 +217,11 @@ export function starWriting() {
         g.fillStyle = PALETTE.cnTextHex;
         if ("letterSpacing" in g) g.letterSpacing = letterSpace.toFixed(2) + "px";
         if (isSoft && "filter" in g) {
-          g.filter = "blur(3.6px)";
+          g.filter = `blur(${(3.6 * fxScale).toFixed(1)}px)`;
         } else {
           g.shadowColor = "rgba(2, 6, 17, 0.72)";
-          g.shadowBlur = 6 * dpr;
-          g.shadowOffsetY = 1 * dpr;
+          g.shadowBlur = 6 * dpr * fxScale;
+          g.shadowOffsetY = 1 * dpr * fxScale;
         }
         g.fillText(line, boxW / 2, baseInBox);
         g.filter = "none";
@@ -245,6 +247,7 @@ export function starWriting() {
       inkW,
       inkH,
       lines,
+      fs,
       line1Y,
       shiftUp,
       lineHeight,
@@ -328,6 +331,8 @@ export function starWriting() {
     }
 
     const L = cachedLayout;
+    const ox = ew ? (origin.x / Math.max(1, innerWidth)) * W : origin.x;
+    const oy = eh ? (origin.y / Math.max(1, innerHeight)) * H : origin.y;
     const pathPoint = (time) => {
       const rawF = (time - inkStart) / inkDur;
       if (rawF < 0) {
@@ -335,11 +340,11 @@ export function starWriting() {
           q = 1 - p;
         return {
           x:
-            origin.x * q +
+            ox * q +
             (L.x0 + points[0].x * L.scale) * p +
             W * (slim ? 0.04 : 0.042) * Math.sin(Math.PI * p),
           y:
-            origin.y * q +
+            oy * q +
             (L.base + points[0].y * L.scale) * p -
             H * (slim ? 0.03 : 0.055) * Math.sin(Math.PI * p),
           index: 0,
@@ -401,7 +406,7 @@ export function starWriting() {
       const shine =
         ease((t - writeStart) / 0.16) *
         (1 - ease((t - TIMELINE.writingInkEnd) / 0.38));
-      const size = Math.min(13, Math.max(7, L.span * 0.025));
+      const size = Math.max(7, Math.min(L.span * 0.025, W * 0.012));
       for (let j = 1; j < 28; j++) {
         const k = j / 28,
           at = t - k * (t < inkStart ? 0.18 : 0.11);
@@ -447,7 +452,7 @@ export function starWriting() {
         const dur = idx === 0 ? TIMELINE.line1Duration : TIMELINE.line2Duration;
         if (t < startT) return;
         const p = easeOutCubic((t - startT) / dur);
-        const yOffset = (1 - p) * 6.0;
+        const yOffset = (1 - p) * (L.fs * 0.24);
         const drawX = L.cx - L.boxW / 2;
         const drawY =
           L.line1Y - L.shiftUp + idx * L.lineHeight - L.baseInBox + yOffset;
