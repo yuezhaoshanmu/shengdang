@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="zh">
+  <meta charset="UTF-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  /><link rel="icon" href="data:," /><title>圣诞快乐</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: #020611;
+      color: #f4eddc;
+      font: 13px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      letter-spacing: 1.6px;
+      -webkit-font-smoothing: antialiased;
+    }
+    canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    header,
+    footer,
+    aside,
+    #tools,
+    #share-sound {
+      position: fixed;
+      z-index: 2;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    header {
+      top: max(4%, env(safe-area-inset-top));
+      left: max(4%, env(safe-area-inset-left));
+      font: 400 24px "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      letter-spacing: 6px;
+      color: #f4eddce0;
+      text-shadow: 0 2px 14px #02061199;
+      pointer-events: none;
+      user-select: none;
+    }
+    aside {
+      right: max(3.4%, env(safe-area-inset-right));
+      top: max(4%, env(safe-area-inset-top));
+      display: grid;
+      gap: 7px;
+    }
+    button,
+    label {
+      cursor: pointer;
+      font: 12px system-ui;
+      color: #f4eddce6;
+      letter-spacing: 1px;
+      border: 1px solid #e8c89038;
+      border-radius: 24px;
+      background: #071329d8;
+      padding: 8px 14px;
+      text-align: center;
+      transition: background 0.25s ease, border-color 0.25s ease, color 0.25s ease;
+    }
+    button:hover,
+    label:hover {
+      background: #102440e6;
+      border-color: #e8c89082;
+      color: #f4eddc;
+    }
+    footer {
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(92%, 580px);
+      left: 50%;
+      transform: translateX(-50%);
+      text-align: center;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #e8c890;
+      cursor: pointer;
+    }
+    nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 2px;
+      margin-top: 1px;
+    }
+    nav button {
+      border: none;
+      background: none;
+      padding: 5px 7px;
+      color: #f4eddcbf;
+      font-size: 12px;
+    }
+    nav button:hover {
+      background: #10244088;
+      color: #f4eddc;
+    }
+    p {
+      margin: 0 0 4px;
+      font-size: 11px;
+      color: #dce6f2a6;
+      text-shadow: 0 1px 6px #020611;
+    }
+    dialog {
+      background: #071329f5;
+      color: #f4eddc;
+      border: 1px solid #e8c89050;
+      border-radius: 16px;
+      text-align: center;
+      box-shadow: 0 24px 80px #000a;
+    }
+    img {
+      max-width: 74vw;
+      max-height: 60vh;
+      border-radius: 6px;
+    }
+    #tools {
+      display: none;
+    }
+    #share-sound {
+      display: none;
+      right: max(16px, env(safe-area-inset-right));
+      top: max(16px, env(safe-area-inset-top));
+      font-size: 12px;
+      padding: 7px 14px;
+      z-index: 15;
+    }
+    body.share-mode:not(.pc-view) #share-sound {
+      display: inline-block;
+    }
+    body.clean :is(header, footer, aside, #tools) {
+      display: none;
+    }
+    /* Immersive auto-hide on inactivity or during handwriting/finale */
+    body.ui-idle :is(aside, footer, #tools) {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.ui-idle.sound-playing #share-sound {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.ui-idle canvas {
+      cursor: none;
+    }
+    body.finale-pure header {
+      opacity: 0;
+      pointer-events: none;
+    }
+    @media (max-width: 620px) {
+      header {
+        font-size: 18px;
+        letter-spacing: 4px;
+      }
+      body:not(.clean) #tools {
+        display: block;
+        right: max(12px, env(safe-area-inset-right));
+        top: max(12px, env(safe-area-inset-top));
+        z-index: 4;
+      }
+      body:not(.tools-open) aside {
+        display: none;
+      }
+      aside {
+        top: calc(max(12px, env(safe-area-inset-top)) + 40px);
+        right: max(12px, env(safe-area-inset-right));
+      }
+      button,
+      label {
+        font-size: 11px;
+        padding: 7px 11px;
+      }
+      footer {
+        bottom: max(6px, env(safe-area-inset-bottom));
+        width: 94%;
+      }
+      nav button {
+        font-size: 11px;
+        padding: 4px 3px;
+      }
+      p {
+        font-size: 10px;
+      }
+    }
+    #words {
+      white-space: pre-line;
+      font: 400 17px/1.85 "Source Han Serif SC", "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+      color: #f4eddc;
+    }
+    #wish {
+      color: #f4eddc;
+      border-color: #e8c89060;
+      background: #102440aa;
+    }
+    [hidden] {
+      display: none !important;
+    }
+  </style>
+  <header>圣诞快乐</header>
+  <button id="share-sound" aria-label="开启或静音配乐">♫ 开启配乐</button>
+  <button id="tools">照片与设置</button>
+  <aside>
+    <button id="mode">隐藏回忆</button> <button id="sound">♫ 配乐</button
+    ><button id="hands" hidden>开启手势</button
+    ><label
+      >加入回忆照片<input
+        hidden
+        type="file"
+        accept="image/*"
+        id="photo"
+        multiple /></label
+    ><button id="wish">送给 TA</button><button id="hide">净屏 H</button>
+  </aside>
+  <footer>
+    <p id="hint">正在点亮星尘…</p>
+    <input type="range" id="seek" min="0" max="30.5" step=".01" value="0" />
+    <nav>
+      <button data-t="0">星尘</button><button data-t="3">聚树</button
+      ><button data-t="10">礼花</button><button data-t="16">星光</button
+      ><button data-t="23">寄语</button><button id="pause">Ⅱ 定格</button
+      ><button id="replay" title="重新播放 (R)">↺ 重播</button>
+    </nav>
+  </footer>
+  <dialog id="card">
+    <img id="pic" />
+    <h2 id="words"></h2>
+    <button id="closeCard">收起回忆</button>
+  </dialog>
+  <video hidden playsinline muted id="cam"></video>
+  <script type="module" src="/main.js"></script>
+</html>
